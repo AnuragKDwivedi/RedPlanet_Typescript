@@ -3,42 +3,43 @@ import axios from 'axios';
 const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:3000';
 
 interface Workplace {
-  id: string;
+  id: number;
   name: string;
-  isActive: boolean;
+  status: number; // 0 = active, 1 = suspended, 2 = closed
+  location: string;
 }
 
 interface Shift {
-  id: string;
-  workplaceId: string;
-  status: string;
-  workplace: Workplace;
+  id: number;
+  jobType: string;
+  workplaceId: number;
+  workerId: number | null;
+  createdAt: string;
+  startAt: string;
+  endAt: string;
+  cancelledAt: string | null;
 }
 
 async function getTopWorkplaces() {
   try {
     // Fetch all workplaces
-    const workplacesResponse = await axios.get<Workplace[]>(`${API_BASE_URL}/workplaces`);
-    const workplacesData = workplacesResponse.data;
-    
-    // Ensure we have an array
-    const workplaces = Array.isArray(workplacesData) ? workplacesData : [];
+    const workplacesResponse = await axios.get(`${API_BASE_URL}/workplaces`);
+    // Access nested data property: response.data.data
+    const workplaces: Workplace[] = (workplacesResponse.data as any).data || [];
 
     // Fetch all shifts
-    const shiftsResponse = await axios.get<Shift[]>(`${API_BASE_URL}/shifts`);
-    const shiftsData = shiftsResponse.data;
-    
-    // Ensure we have an array
-    const shifts = Array.isArray(shiftsData) ? shiftsData : [];
+    const shiftsResponse = await axios.get(`${API_BASE_URL}/shifts`);
+    // Access nested data property: response.data.data
+    const shifts: Shift[] = (shiftsResponse.data as any).data || [];
 
-    // Filter for active workplaces only
-    const activeWorkplaces = workplaces.filter((w: Workplace) => w.isActive);
+    // Filter for active workplaces only (status 0 = active)
+    const activeWorkplaces = workplaces.filter((w: Workplace) => w.status === 0);
 
     // Count completed shifts per workplace
-    const workplaceShiftCounts = new Map<string, { name: string; shifts: number }>();
+    const workplaceShiftCounts = new Map<number, { name: string; shifts: number }>();
 
     // Initialize counts for active workplaces
-    activeWorkplaces.forEach(workplace => {
+    activeWorkplaces.forEach((workplace: Workplace) => {
       workplaceShiftCounts.set(workplace.id, {
         name: workplace.name,
         shifts: 0,
@@ -46,8 +47,15 @@ async function getTopWorkplaces() {
     });
 
     // Count completed shifts for each workplace
+    // A shift is completed if it has a workerId, is not cancelled, and endAt is in the past
+    const now = new Date();
     shifts.forEach((shift: Shift) => {
-      if (shift.status === 'completed' && workplaceShiftCounts.has(shift.workplaceId)) {
+      if (
+        shift.workerId !== null &&
+        shift.cancelledAt === null &&
+        new Date(shift.endAt) < now &&
+        workplaceShiftCounts.has(shift.workplaceId)
+      ) {
         const current = workplaceShiftCounts.get(shift.workplaceId)!;
         current.shifts += 1;
       }
