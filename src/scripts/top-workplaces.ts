@@ -19,14 +19,20 @@ async function getTopWorkplaces() {
   try {
     // Fetch all workplaces
     const workplacesResponse = await axios.get<Workplace[]>(`${API_BASE_URL}/workplaces`);
-    const workplaces = workplacesResponse.data;
+    const workplacesData = workplacesResponse.data;
+    
+    // Ensure we have an array
+    const workplaces = Array.isArray(workplacesData) ? workplacesData : [];
 
     // Fetch all shifts
     const shiftsResponse = await axios.get<Shift[]>(`${API_BASE_URL}/shifts`);
-    const shifts = shiftsResponse.data;
+    const shiftsData = shiftsResponse.data;
+    
+    // Ensure we have an array
+    const shifts = Array.isArray(shiftsData) ? shiftsData : [];
 
     // Filter for active workplaces only
-    const activeWorkplaces = workplaces.filter(w => w.isActive);
+    const activeWorkplaces = workplaces.filter((w: Workplace) => w.isActive);
 
     // Count completed shifts per workplace
     const workplaceShiftCounts = new Map<string, { name: string; shifts: number }>();
@@ -40,7 +46,7 @@ async function getTopWorkplaces() {
     });
 
     // Count completed shifts for each workplace
-    shifts.forEach(shift => {
+    shifts.forEach((shift: Shift) => {
       if (shift.status === 'completed' && workplaceShiftCounts.has(shift.workplaceId)) {
         const current = workplaceShiftCounts.get(shift.workplaceId)!;
         current.shifts += 1;

@@ -28,20 +28,26 @@ async function getTopWorkers() {
   try {
     // Fetch all workers
     const workersResponse = await axios.get<Worker[]>(`${API_BASE_URL}/workers`);
-    const workers = workersResponse.data;
+    const workersData = workersResponse.data;
+    
+    // Ensure we have an array
+    const workers = Array.isArray(workersData) ? workersData : [];
 
     // Fetch all shifts
     const shiftsResponse = await axios.get<Shift[]>(`${API_BASE_URL}/shifts`);
-    const shifts = shiftsResponse.data;
+    const shiftsData = shiftsResponse.data;
+    
+    // Ensure we have an array
+    const shifts = Array.isArray(shiftsData) ? shiftsData : [];
 
     // Filter for active workers only
-    const activeWorkers = workers.filter(w => w.isActive);
+    const activeWorkers = workers.filter((w: Worker) => w.isActive);
 
     // Count completed shifts per worker
     const workerShiftCounts = new Map<string, { name: string; shifts: number }>();
 
     // Initialize counts for active workers
-    activeWorkers.forEach(worker => {
+    activeWorkers.forEach((worker: Worker) => {
       workerShiftCounts.set(worker.id, {
         name: worker.name,
         shifts: 0,
@@ -49,7 +55,7 @@ async function getTopWorkers() {
     });
 
     // Count completed shifts for each worker
-    shifts.forEach(shift => {
+    shifts.forEach((shift: Shift) => {
       if (shift.status === 'completed' && shift.claim) {
         const workerId = shift.claim.workerId;
         if (workerShiftCounts.has(workerId)) {
