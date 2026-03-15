@@ -1,0 +1,51 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Worker {
+  id        String   @id @default(uuid())
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  claims    Claim[]
+}
+
+model Workplace {
+  id        String   @id @default(uuid())
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  shifts    Shift[]
+}
+
+model Shift {
+  id          String     @id @default(uuid())
+  workplaceId String
+  workplace   Workplace  @relation(fields: [workplaceId], references: [id])
+  startTime   DateTime
+  endTime     DateTime
+  status      String     @default("open") // open, claimed, completed, cancelled
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  claim       Claim?
+}
+
+model Claim {
+  id        String   @id @default(uuid())
+  shiftId   String   @unique
+  shift     Shift    @relation(fields: [shiftId], references: [id])
+  workerId  String
+  worker    Worker   @relation(fields: [workerId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
